@@ -91,7 +91,7 @@ try {
     session_write_close();
     http_response_code(403);  // Forbidden アクセス禁止
     die('セッションハイジャック攻撃検出<br>
-         セキュリティ上の理由により処理を中断します。<br>
+         security上の理由により処理を中断します。<br>
          この攻撃は記録され、管理者に通報されました。<br>
          攻撃検出ID: ' . uniqid() . '<br>
          正常な操作を行う場合は、トップページから再開してください。');
@@ -125,7 +125,7 @@ try {
     session_write_close();
     http_response_code(403);  // Forbidden アクセス禁止
     die('セッションハイジャック攻撃検出<br>
-         セキュリティ上の理由により処理を中断します。<br>
+         security上の理由により処理を中断します。<br>
          この攻撃は記録され、管理者に通報されました。<br>
          攻撃検出ID: ' . uniqid() . '<br>
          正常な操作を行う場合は、トップページから再開してください。');
@@ -234,7 +234,7 @@ try {
     header('Pragma: no-cache');
     header('Expires: 0');
     error_log(sprintf(
-        "セキュリティエラー - メソッド検証 - エラー: %s, メソッド: %s, IP: %s, UA: %s, リファラー: %s, セッションID: %s, 時刻: %s",
+        "securityエラー - メソッド検証 - エラー: %s, メソッド: %s, IP: %s, UA: %s, リファラー: %s, セッションID: %s, 時刻: %s",
         $e->getMessage(),
         $_SERVER['REQUEST_METHOD'] ?? 'unknown',
         $_SERVER['REMOTE_ADDR'] ?? 'unknown',
@@ -301,7 +301,7 @@ try {
     header('Location: error_page.php', true, 302);
     exit;
 }
-// リファラーチェック（追加のセキュリティ）
+// リファラーチェック（追加のsecurity）
 $result = referer_check();
 if (!$result) {
     // 警告レベル（ブロックはしない）
@@ -346,7 +346,7 @@ try {
             //  プログラムがおかしい場合は、
             // LogicException をスロー。
             throw new LogicException(
-                '未知のセキュリティレベルです',
+                '未知のsecurityレベルです',
                 0,
                 null
             );

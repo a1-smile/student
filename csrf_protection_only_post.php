@@ -1,5 +1,6 @@
 <?php
 // csrf_protection_only_post.php
+
 /**
  * csrf_protection_only_post.php
  * POSTメソッドのみを想定したページ
@@ -10,11 +11,10 @@ try {
     if (!($dbm instanceof DBManager)) {
         throw new RuntimeException('オブジェクトの未生成');
     }
-    
 } catch (DatabaseException $e) {
     // DatabaseExceptionの詳細処理
     error_log($e->getLogMessage());
-    
+
     $driver_code = $e->getDriverCode();
     switch ($driver_code) {
         case 2002:
@@ -41,7 +41,7 @@ try {
     $sqlstate = $e->getCode();
     $error_info = $e->errorInfo;
     $driver_code = $error_info[1] ?? null;
-    
+
     $log_message = sprintf(
         "PDOエラー - get_student() - ID: %s, SQLSTATE: %s, ドライバーコード: %s, メッセージ: %s, ファイル: %s, 行: %d, IP: %s, セッションID: %s",
         $id,
@@ -54,18 +54,17 @@ try {
         session_id()
     );
     error_log($log_message);
-    
+
     // RuntimeExceptionでラッピングして再スロー
     throw new RuntimeException(
         'データベースエラーが発生しました',
         is_numeric($driver_code) ? (int)$driver_code : 0,
         $e
     );
-
-}  catch (RuntimeException $e) {
+} catch (RuntimeException $e) {
     // ラップされたPDOExceptionと通常のRuntimeExceptionを処理
     $previous = $e->getPrevious();
-    
+
     if ($previous instanceof PDOException) {
         // データベースエラーの処理
         //  getCode()は「大まかな分類」、SQLSTATEコード
@@ -78,7 +77,7 @@ try {
         //      ];
 
         $pdo_code = $previous->errorInfo[1] ?? $previous->getCode();
-        
+
         switch ($pdo_code) {
             case 2002:
             case 2003:
@@ -122,8 +121,8 @@ try {
     die('システムエラーが発生しました。管理者にお問い合わせください。<br>
          エラーID: ' . uniqid() . '<br>
          <a href="index.php">学生一覧に戻る</a>');
-}   
-    
+}
+
 
 // } catch (PDOException $e) {
 //     // データベース固有のエラー
@@ -134,7 +133,7 @@ try {
 //     // 制約: 1062, 23000系
 //     // 構文: 1064, 42000系
 //     $error_message = $e->getMessage();
-    
+
 //     //  sprint()は、%s の部分に変数を埋め込んで文字列を生成します。
 //     //  戻り値は、生成された文字列です。
 
@@ -148,7 +147,7 @@ try {
 //         $_SERVER['REMOTE_ADDR']
 //     );
 //     error_log($log_message);
-    
+
 //     // エラーコードに応じた処理
 //     switch ($error_code) {
 //         case 2002: // 接続エラー
@@ -174,7 +173,7 @@ try {
 //         date('Y-m-d H:i:s')
 //     );
 //     error_log($log_message);
-    
+
 //     // エラーコードに応じた処理
 //     switch ($e->getCode()) {
 //         case BusinessLogicException::ERR_DATA_NOT_FOUND :
@@ -183,7 +182,7 @@ try {
 //                  エラーID: ' . uniqid() . '<br>
 //                  <a href="index.php">学生一覧に戻る</a>');
 //             break;
-            
+
 //         default:
 //             die('データの整合性に問題が発生しました。管理者に報告されました。<br>
 //                  エラーID: ' . uniqid() . '<br>
@@ -240,10 +239,10 @@ $ip_prefix_key = "ip_prefix:" . $ip_prefix;
 閾値設定
 */
 const RATE_LIMITS = [
-    'ip' => [ 'window' => 300, 'max_failures' => 1000, 'soft_failure' => 300], // 5分で1000回
-    'session' => [ 'window' => 300, 'max_failures' => 10, 'soft_failure' => 3], // 5分で10回
-    'device' => [ 'window' => 300, 'max_failures' => 30, 'soft_failure' => 10], // 5分で30回
-    'ip_prefix' => [ 'window' => 300, 'max_failures' => 5000, 'soft_failure' => 1500], // 5分で5000回
+    'ip' => ['window' => 300, 'max_failures' => 1000, 'soft_failure' => 300], // 5分で1000回
+    'session' => ['window' => 300, 'max_failures' => 10, 'soft_failure' => 3], // 5分で10回
+    'device' => ['window' => 300, 'max_failures' => 30, 'soft_failure' => 10], // 5分で30回
+    'ip_prefix' => ['window' => 300, 'max_failures' => 5000, 'soft_failure' => 1500], // 5分で5000回
 ];
 
 const BLOCK_DURATION_SESSION = 1800; // 30分
@@ -262,7 +261,7 @@ try {
     header('Pragma: no-cache');
     header('Expires: 0');
     error_log(sprintf(
-        "セキュリティエラー - メソッド検証 - エラー: %s, メソッド: %s, IP: %s, UA: %s, リファラー: %s, セッションID: %s, 時刻: %s",
+        "securityエラー - メソッド検証 - エラー: %s, メソッド: %s, IP: %s, UA: %s, リファラー: %s, セッションID: %s, 時刻: %s",
         $e->getMessage(),
         $_SERVER['REQUEST_METHOD'] ?? 'unknown',
         $_SERVER['REMOTE_ADDR'] ?? 'unknown',
@@ -277,34 +276,36 @@ try {
 }
 
 // ----- Content-Type のチェック -----
-    try{
+try {
     content_type_check();
-    } catch (CSRFException $e) {
-        record_failure($pdo, $ip_key);
-        record_failure($pdo, $session_key);
-        record_failure($pdo, $device_key);
-        record_failure($pdo, $ip_prefix_key);
-        //  unset トークン
-        unset_token();
-        //遷移先でステータスを設定する設計
-        header('Location: error_page.php', true, 302); exit;
-    }
+} catch (CSRFException $e) {
+    record_failure($pdo, $ip_key);
+    record_failure($pdo, $session_key);
+    record_failure($pdo, $device_key);
+    record_failure($pdo, $ip_prefix_key);
+    //  unset トークン
+    unset_token();
+    //遷移先でステータスを設定する設計
+    header('Location: error_page.php', true, 302);
+    exit;
+}
 
 // ここから先は「正規のフォーム POST」だけ通過
 
 //  Origin/Hostの整合性確認
-    try{
+try {
     origin_host_check();
-    } catch (CSRFException $e) {
-        record_failure($pdo, $ip_key);
-        record_failure($pdo, $session_key);
-        record_failure($pdo, $device_key);
-        record_failure($pdo, $ip_prefix_key);
-        //  unset トークン
-        unset_token();
-        //遷移先でステータスを設定する設計
-        header('Location: error_page.php', true, 302); exit;
-    }
+} catch (CSRFException $e) {
+    record_failure($pdo, $ip_key);
+    record_failure($pdo, $session_key);
+    record_failure($pdo, $device_key);
+    record_failure($pdo, $ip_prefix_key);
+    //  unset トークン
+    unset_token();
+    //遷移先でステータスを設定する設計
+    header('Location: error_page.php', true, 302);
+    exit;
+}
 
 
 
@@ -324,19 +325,20 @@ try {
     unset_token();
 
     //  遷移先でステータスを設定する設計
-    header('Location: error_page.php', true, 302); exit;
-}  
-    // リファラーチェック（追加のセキュリティ）
-    $result = referer_check();
-    if (!$result) {
-        // 警告レベル（ブロックはしない）
-        // 補助的な監視に留めるため、処理を止めない。
-        $referer = $_SERVER['HTTP_REFERER'] ?? 'unknown';
-        $host = $_SERVER['HTTP_HOST'] ?? 'unknown';
-        error_log("警告: 不審なリファラー - リファラー: {$referer}, ホスト: {$host}, IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
-    }
-    
-    // レート制限チェック
+    header('Location: error_page.php', true, 302);
+    exit;
+}
+// リファラーチェック（追加のsecurity）
+$result = referer_check();
+if (!$result) {
+    // 警告レベル（ブロックはしない）
+    // 補助的な監視に留めるため、処理を止めない。
+    $referer = $_SERVER['HTTP_REFERER'] ?? 'unknown';
+    $host = $_SERVER['HTTP_HOST'] ?? 'unknown';
+    error_log("警告: 不審なリファラー - リファラー: {$referer}, ホスト: {$host}, IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+}
+
+// レート制限チェック
 try {
     rate_limit_check($pdo, $ip_key, $session_key, $device_key, $ip_prefix_key);
 } catch (CSRFException $e) {
@@ -355,52 +357,54 @@ try {
     if ($security_level === SecurityException::LEVEL_CRITICAL) {
         //  致命的レベルの場合は、block_page.php にリダイレクト
         //  遷移先でステータスを設定する設計
-        header('Location: block_page.php', true, 302); exit;
-    }elseif ($security_level === SecurityException::LEVEL_HIGH) {
+        header('Location: block_page.php', true, 302);
+        exit;
+    } elseif ($security_level === SecurityException::LEVEL_HIGH) {
         //  recaptcha にリダイレクト
         //  遷移先でステータスを設定する設計
-        header('Location: recaptcha.php', true, 302); exit;
-    }   
+        header('Location: recaptcha.php', true, 302);
+        exit;
+    }
 }
-    // トークンの一致確認
-    try {
+// トークンの一致確認
+try {
     $post_token = $_POST['csrf_token'];
     $session_token = $_SESSION['csrf_token'];
     if (!hash_equals($post_token, $session_token)) {
         throw CSRFException::fromCurrentRequest(
             'CSRFトークンが一致しません - 攻撃の可能性',
             SecurityException::SEC_CSRF_ATTACK,
-            [], 
+            [],
             SecurityException::LEVEL_MEDIUM,
-            null);
+            null
+        );
     }
-    } catch (CSRFException $e) {
-        //  失敗として記録
-        record_failure($pdo, $ip_key);
-        record_failure($pdo, $session_key);
-        record_failure($pdo, $device_key);
-        record_failure($pdo, $ip_prefix_key);
-        //  unset トークン
-        unset_token();
-
-        // 302で遷移。最終ステータスは遷移先で設定する設計
-        header('Location: error_page.php', true, 302); exit;
-    }
-
-    //  トークンの使用後破棄
+} catch (CSRFException $e) {
+    //  失敗として記録
+    record_failure($pdo, $ip_key);
+    record_failure($pdo, $session_key);
+    record_failure($pdo, $device_key);
+    record_failure($pdo, $ip_prefix_key);
+    //  unset トークン
     unset_token();
 
-    //  以上で CSRF対策 が完了しました。
+    // 302で遷移。最終ステータスは遷移先で設定する設計
+    header('Location: error_page.php', true, 302);
+    exit;
+}
 
-    //  ログイン成功時はここで、session_regenerate_id(true) を実行。
-    //  これにより、セッションIDが新しいものに置き換えられ、
-    //  古いセッションIDは無効化されます。
+//  トークンの使用後破棄
+unset_token();
 
-    //  DDoS 対策として
-    //  これ以前の処理でに必要上に
-    //  session_destroy()
-    //  session_unset()
-    //  session_start()
-    //  を実行しない方針です。
-    
-    
+//  以上で CSRF対策 が完了しました。
+
+//  ログイン成功時はここで、session_regenerate_id(true) を実行。
+//  これにより、セッションIDが新しいものに置き換えられ、
+//  古いセッションIDは無効化されます。
+
+//  DDoS 対策として
+//  これ以前の処理でに必要上に
+//  session_destroy()
+//  session_unset()
+//  session_start()
+//  を実行しない方針です。

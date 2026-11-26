@@ -35,7 +35,8 @@
  * @throws SessionHijackingException セッションハイジャックが疑われる場合
  */
 
-function user_agent_check(PDO $pdo): void {
+function user_agent_check(PDO $pdo): void
+{
     // security level を $score で管理します。
     // 初期値を定義します。
     $score = [
@@ -82,10 +83,10 @@ function user_agent_check(PDO $pdo): void {
     $is_ua_mismatch = ($first_simple_ua !== $current_simple_ua) ? 1 : 0;
 
     // 直近1分間のアクセス数 / UA不一致数の初期化
-    $access_count_last_minute   = ['session_id_access_count'=>0, 'ip_address_access_count'=>0];
-    $mismatch_count_last_minute = ['session_id_mismatch_count'=>0, 'ip_address_mismatch_count'=>0];
+    $access_count_last_minute   = ['session_id_access_count' => 0, 'ip_address_access_count' => 0];
+    $mismatch_count_last_minute = ['session_id_mismatch_count' => 0, 'ip_address_mismatch_count' => 0];
 
-        
+
 
     // アクセスログを記録
     ua_log_access($pdo, $session_id, $ip_address, $current_simple_ua, $is_ua_mismatch);
@@ -93,34 +94,34 @@ function user_agent_check(PDO $pdo): void {
     // 10回に1回古いログを削除（1日より前のデータ）
     ua_maybe_cleanup_old_logs($pdo);
 
-            // 直近1分間のアクセス数 / UA不一致数を取得
+    // 直近1分間のアクセス数 / UA不一致数を取得
     $access_count_last_minute = ua_get_access_count_last_minute($pdo, $session_id, $ip_address);
 
 
     $mismatch_count_last_minute = ua_get_mismatch_count_last_minute($pdo, $session_id, $ip_address);
 
-    
+
 
     // しきい値
     // 共有 ip アドレス環境を考慮して、
     //  ip アドレスベースのしきい値は
     // セッションIDベースのしきい値よりも緩やかに設定
     // （例: セッションIDベースの10倍）
-    $ACCESS_THRESHOLD = ['session'=>30, 'ip'=>300];  // 1分間のアクセス回数でエラー扱い
+    $ACCESS_THRESHOLD = ['session' => 30, 'ip' => 300];  // 1分間のアクセス回数でエラー扱い
 
 
     //  test 用閾値 テストのみ有効化
     // $ACCESS_THRESHOLD_RECAPTCHA       = ['session'=>5, 'ip'=>7];  // 1分間のアクセス回数でエラー扱い
 
 
-    $ACCESS_THRESHOLD_ERROR   = ['session'=>60, 'ip'=>600]; // 1分間のアクセス回数で reCAPTCHA へ
+    $ACCESS_THRESHOLD_ERROR   = ['session' => 60, 'ip' => 600]; // 1分間のアクセス回数で reCAPTCHA へ
 
 
     //  test 用閾値 テストのみ有効化
     // $ACCESS_THRESHOLD_RECAPTCHA   = ['session'=>10, 'ip'=>15];
 
 
-    $MISMATCH_THRESHOLD_RECAPTCHA = ['session'=>5,  'ip'=>50]; // UA不一致回数で reCAPTCHA へ
+    $MISMATCH_THRESHOLD_RECAPTCHA = ['session' => 5,  'ip' => 50]; // UA不一致回数で reCAPTCHA へ
 
 
     //  test 用閾値 テストのみ有効化
@@ -132,7 +133,7 @@ function user_agent_check(PDO $pdo): void {
         $context = ua_build_context([
             'reason'                    => 'ACCESS_RATE_RECAPTCHA',
             'access_count_last_minute[\'session_id_access_count\']'  => $access_count_last_minute['session_id_access_count'],
-            'mismatch_count_last_minute[\'session_id_mismatch_count\']'=> $mismatch_count_last_minute['session_id_mismatch_count'],
+            'mismatch_count_last_minute[\'session_id_mismatch_count\']' => $mismatch_count_last_minute['session_id_mismatch_count'],
             'redirect_target'           => 'recaptcha.php',
         ]);
         $redirect_target = SessionHijackingException::REDIRECT_TARGET_RECAPTCHA;
@@ -150,7 +151,7 @@ function user_agent_check(PDO $pdo): void {
         $context = ua_build_context([
             'reason'                    => 'ACCESS_RATE_RECAPTCHA',
             'access_count_last_minute[\'ip_address_access_count\']'  => $access_count_last_minute['ip_address_access_count'],
-            'mismatch_count_last_minute[\'ip_address_mismatch_count\']'=> $mismatch_count_last_minute['ip_address_mismatch_count'],
+            'mismatch_count_last_minute[\'ip_address_mismatch_count\']' => $mismatch_count_last_minute['ip_address_mismatch_count'],
             'redirect_target'           => 'recaptcha.php',
         ]);
 
@@ -170,7 +171,7 @@ function user_agent_check(PDO $pdo): void {
         $context = ua_build_context([
             'reason'                    => 'UA_MISMATCH_RECAPTCHA',
             'access_count_last_minute[\'session_id_access_count\']'  => $access_count_last_minute['session_id_access_count'],
-            'mismatch_count_last_minute[\'session_id_mismatch_count\']'=> $mismatch_count_last_minute['session_id_mismatch_count'],
+            'mismatch_count_last_minute[\'session_id_mismatch_count\']' => $mismatch_count_last_minute['session_id_mismatch_count'],
             'redirect_target'           => 'recaptcha.php',
         ]);
 
@@ -188,7 +189,7 @@ function user_agent_check(PDO $pdo): void {
         $context = ua_build_context([
             'reason'                    => 'UA_MISMATCH_RECAPTCHA',
             'access_count_last_minute[\'ip_address_access_count\']'  => $access_count_last_minute['ip_address_access_count'],
-            'mismatch_count_last_minute[\'ip_address_mismatch_count\']'=> $mismatch_count_last_minute['ip_address_mismatch_count'],
+            'mismatch_count_last_minute[\'ip_address_mismatch_count\']' => $mismatch_count_last_minute['ip_address_mismatch_count'],
             'redirect_target'           => 'recaptcha.php',
         ]);
 
@@ -202,14 +203,14 @@ function user_agent_check(PDO $pdo): void {
         );
     }
 
-    
+
 
     // 単発の UA 不一致は error_page.php へリダイレクト
     if ($is_ua_mismatch === 1) {
         $context = ua_build_context([
             'reason'          => 'UA_MISMATCH_SINGLE',
             'first_simple_ua' => $first_simple_ua,
-            'current_simple_ua'=> $current_simple_ua,
+            'current_simple_ua' => $current_simple_ua,
             'redirect_target' => 'error_page.php',
         ]);
 
@@ -228,7 +229,7 @@ function user_agent_check(PDO $pdo): void {
         $context = ua_build_context([
             'reason'                    => 'ACCESS_RATE_WARNING',
             'access_count_last_minute[\'session_id_access_count\']'  => $access_count_last_minute['session_id_access_count'],
-            'mismatch_count_last_minute[\'session_id_mismatch_count\']'=> $mismatch_count_last_minute['session_id_mismatch_count'],
+            'mismatch_count_last_minute[\'session_id_mismatch_count\']' => $mismatch_count_last_minute['session_id_mismatch_count'],
             'redirect_target'           => 'error_page.php',
         ]);
 
@@ -246,7 +247,7 @@ function user_agent_check(PDO $pdo): void {
         $context = ua_build_context([
             'reason'                    => 'ACCESS_RATE_WARNING',
             'access_count_last_minute[\'ip_address_access_count\']'  => $access_count_last_minute['ip_address_access_count'],
-            'mismatch_count_last_minute[\'ip_address_mismatch_count\']'=> $mismatch_count_last_minute['ip_address_mismatch_count'],
+            'mismatch_count_last_minute[\'ip_address_mismatch_count\']' => $mismatch_count_last_minute['ip_address_mismatch_count'],
             'redirect_target'           => 'error_page.php',
         ]);
 
@@ -267,7 +268,8 @@ function user_agent_check(PDO $pdo): void {
 /**
  * UAアクセスログを記録
  */
-function ua_log_access(PDO $pdo, string $session_id, string $ip_address, string $simple_ua, int $is_ua_mismatch): void {
+function ua_log_access(PDO $pdo, string $session_id, string $ip_address, string $simple_ua, int $is_ua_mismatch): void
+{
     $sql = 'INSERT INTO user_agent_logs (session_id, ip_address, simple_ua, is_ua_mismatch, access_time)
             VALUES (:session_id, :ip_address, :simple_ua, :is_ua_mismatch, NOW())';
     $stmt = $pdo->prepare($sql);
@@ -281,7 +283,8 @@ function ua_log_access(PDO $pdo, string $session_id, string $ip_address, string 
 /**
  * 10回に1回、1日より古いログを削除
  */
-function ua_maybe_cleanup_old_logs(PDO $pdo): void {
+function ua_maybe_cleanup_old_logs(PDO $pdo): void
+{
     if (!isset($_SESSION['ua_log_cleanup_counter'])) {
         $_SESSION['ua_log_cleanup_counter'] = 0;
     }
@@ -304,7 +307,8 @@ function ua_maybe_cleanup_old_logs(PDO $pdo): void {
  *   'ip_address_access_count' => 2,
  * ]
  */
-function ua_get_access_count_last_minute(PDO $pdo, string $session_id, string $ip_address): array {
+function ua_get_access_count_last_minute(PDO $pdo, string $session_id, string $ip_address): array
+{
     $sql = "SELECT 
                 COUNT(CASE WHEN session_id = :sid THEN 1 END) as session_id_access_count,
                 COUNT(CASE WHEN ip_address = :ip THEN 1 END) as ip_address_access_count
@@ -334,7 +338,8 @@ function ua_get_access_count_last_minute(PDO $pdo, string $session_id, string $i
  *   'ip_address_mismatch_count' => 1,
  * ]
  */
-function ua_get_mismatch_count_last_minute(PDO $pdo, string $session_id, string $ip_address): array {
+function ua_get_mismatch_count_last_minute(PDO $pdo, string $session_id, string $ip_address): array
+{
     $sql = "SELECT 
                 COUNT(CASE WHEN session_id = :sid THEN 1 END) as session_id_mismatch_count,
                 COUNT(CASE WHEN ip_address = :ip THEN 1 END) as ip_address_mismatch_count
@@ -358,7 +363,8 @@ function ua_get_mismatch_count_last_minute(PDO $pdo, string $session_id, string 
 /**
  * 例外コンテキストを構築
  */
-function ua_build_context(array $extra = []): array {
+function ua_build_context(array $extra = []): array
+{
     $base = [
         'ip_address'     => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
         'user_agent'     => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown',
@@ -371,4 +377,3 @@ function ua_build_context(array $extra = []): array {
 
     return array_merge($base, $extra);
 }
-

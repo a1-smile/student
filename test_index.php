@@ -26,6 +26,7 @@
 //  必要なファイルを読み込むのに必要な関数を定義します。
 //  common.php にある safe_file_path() と重複読み込みを防ぐために
 //  safe_file_path1() としています。
+
 /**
  * safe_file_path1 - path validation and normalization
  * 
@@ -42,7 +43,7 @@
 // try {
 //     // 1. 安全なファイルパスの取得
 //     $safe_path = safe_file_path('common.php');
-    
+
 //     // 2. グローバルスコープでrequire_once実行
 //     require_once $safe_path;
 // } catch (InvalidArgumentException $e) {
@@ -51,18 +52,19 @@
 //     die("ℹ️ ファイルは既に読み込み済みです: " . $e->getMessage() . "<br>");    
 // } catch (RuntimeException $e) {
 //     die("ファイル読み込みエラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
-    
+
 // } catch (ParseError $e) {
 //     die("構文エラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
-    
+
 // } catch (Error $e) {
 //     die("致命的エラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
-    
+
 // } catch (Exception $e) {
 //     die("予期しないエラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
 // }
 
-function safe_file_path($file_name, $options = []) {
+function safe_file_path($file_name, $options = [])
+{
     // デフォルト設定
     $default_options = [
         'max_file_size' => 1024 * 1024,  // 1MB
@@ -70,78 +72,78 @@ function safe_file_path($file_name, $options = []) {
         'check_syntax' => false,  // 事前構文チェック（重い処理）
         'log_level' => 'error'    // ログレベル
     ];
-    
+
     $options = array_merge($default_options, $options);
-    
+
     try {
         // 1. 入力値検証
         if (empty($file_name) || !is_string($file_name)) {
             throw new InvalidArgumentException('ファイル名が無効です');
         }
-        
+
         if (strlen($file_name) > 255) {
             throw new InvalidArgumentException('ファイル名が長すぎます（255文字以内）');
         }
-        
+
         // 2. 危険な文字の検出
         if (strpbrk($file_name, "\0\r\n\t") !== false) {
             throw new InvalidArgumentException('ファイル名に不正な文字が含まれています');
         }
-        
+
         // 3. 拡張子チェック
         $file_extension = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
         if (!in_array($file_extension, $options['allowed_extensions'], true)) {
             throw new InvalidArgumentException("許可されていない拡張子です: {$file_extension}");
         }
-        
+
         // 4. パス構築と正規化
         $file_path = __DIR__ . DIRECTORY_SEPARATOR . $file_name;
         $real_path = realpath($file_path);
-        
+
         if ($real_path === false) {
             throw new RuntimeException("ファイルが見つからないか、パスが無効です: {$file_name}");
         }
-        
+
         // 5. 基本ディレクトリ内チェック（セキュリティ）
         $base_dir = realpath(__DIR__);
         if (strpos($real_path, $base_dir . DIRECTORY_SEPARATOR) !== 0) {
             throw new RuntimeException("ベースディレクトリ外のファイルです: {$real_path}");
         }
-        
+
         // 6. ファイル存在確認（realpathでチェック済みだが明示的に）
         if (!file_exists($real_path)) {
             throw new RuntimeException("ファイルが存在しません: {$real_path}");
         }
-        
+
         // 7. ファイル形式確認
         if (!is_file($real_path)) {
             throw new RuntimeException("指定されたパスはファイルではありません: {$real_path}");
         }
-        
+
         // 8. 権限確認
         if (!is_readable($real_path)) {
             throw new RuntimeException("ファイルに読み取り権限がありません: {$real_path}");
         }
-        
+
         // 9. ファイルサイズチェック
         $file_size = filesize($real_path);
         if ($file_size === false) {
             throw new RuntimeException("ファイルサイズの取得に失敗しました: {$real_path}");
         }
-        
+
         if ($file_size > $options['max_file_size']) {
             throw new RuntimeException(
-                "ファイルサイズが上限を超えています: " . 
-                number_format($file_size) . " bytes (上限: " . 
-                number_format($options['max_file_size']) . " bytes)"
+                "ファイルサイズが上限を超えています: " .
+                    number_format($file_size) . " bytes (上限: " .
+                    number_format($options['max_file_size']) . " bytes)"
             );
         }
-        
+
         // 10. 重複読み込みチェック
-        if (in_array($real_path, get_included_files(), true)) {            
-                throw new LogicException("ファイルは既に読み込まれています: {$real_path}");        
+        if (in_array($real_path, get_included_files(), true)) {
+            throw new LogicException("ファイルは既に読み込まれています: {$real_path}");
         }
-        
+
         // 11. 事前構文チェック（オプション）
         if ($options['check_syntax']) {
             $syntax_check = shell_exec("php -l " . escapeshellarg($real_path) . " 2>&1");
@@ -153,26 +155,26 @@ function safe_file_path($file_name, $options = []) {
         if ($options['log_level'] === 'info') {
             error_log("情報: ファイルパスの検証に成功しました: {$real_path}");
         }
-        
+
         return $real_path; // 検証済みパスを返す
-    
+
     } catch (InvalidArgumentException $e) {
-            error_log("引数エラー - {$file_name}: " . $e->getMessage());
-            throw $e; // 呼び出し元で処理
-    
-    } catch (LogicException $e) {            
+        error_log("引数エラー - {$file_name}: " . $e->getMessage());
+        throw $e; // 呼び出し元で処理
+
+    } catch (LogicException $e) {
         if ($options['log_level'] === 'error') {
             error_log("情報: ファイルは既に読み込まれています: {$file_name}");
         }
         throw $e; // 呼び出し元で処理    
-    
-    
+
+
     } catch (RuntimeException $e) {
         error_log("ファイル処理エラー - {$file_name}: " . $e->getMessage());
         throw $e; // 呼び出し元で処理
     } catch (Exception $e) {
-        $error_msg = "予期しないエラー - {$file_name}: " . get_class($e) . " - " . 
-                     $e->getMessage() . "\nTrace: " . $e->getTraceAsString();
+        $error_msg = "予期しないエラー - {$file_name}: " . get_class($e) . " - " .
+            $e->getMessage() . "\nTrace: " . $e->getTraceAsString();
         error_log($error_msg);
         throw new RuntimeException("予期しないエラーが発生しました: {$file_name}", 0, $e);
     }
@@ -187,16 +189,13 @@ try {
 } catch (InvalidArgumentException $e) {
     die("引数エラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
 } catch (LogicException $e) {
-    die("ℹ️ ファイルは既に読み込み済みです: " . $e->getMessage() . "<br>");    
+    die("ℹ️ ファイルは既に読み込み済みです: " . $e->getMessage() . "<br>");
 } catch (RuntimeException $e) {
     die("ファイル読み込みエラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
-    
 } catch (ParseError $e) {
     die("構文エラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
-    
 } catch (Error $e) {
     die("致命的エラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
-    
 } catch (Exception $e) {
     die("予期しないエラー: " . $e->getMessage() . "<br>エラーID: " . uniqid());
 }
@@ -230,7 +229,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     error_log("PHPエラー [$errno]: $errstr in $errfile:$errline");
     http_response_code(500);
     echo "想定されていない不具合が発生しました。";
-    exit;
+    exit();
 });
 
 
@@ -245,10 +244,10 @@ try {
 } catch (InvalidArgumentException $e) {
     $code = (int)$e->getCode();
     $attack_id = uniqid('UA_INVALID_');
-    
+
     error_log("[SECURITY] User-Agent検証失敗 - AttackID: {$attack_id}, " .
-              "IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . 
-              ", エラー: " . $e->getMessage());
+        "IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown') .
+        ", エラー: " . $e->getMessage());
     switch ($code) {
         case 4001: // 長さ異常 → 400 不正なリクエスト
             session_unset();
@@ -264,7 +263,8 @@ try {
             // 直接403応答
             http_response_code(302);
             //  302 リダイレクト（最終ステータスは遷移先で設定 403）
-            header('Location: error_page.php', true, 302); exit;
+            header('Location: error_page.php', true, 302);
+            exit;
 
         case 4291: // 高頻度検知（任意運用） → 429 or recaptchaへ
             // セッションは維持して reCAPTCHA に誘導
@@ -278,13 +278,12 @@ try {
             http_response_code(400);
             die("不正なアクセスです。<br>攻撃ID: {$attack_id}");
     }
-    
 } catch (RuntimeException $e) {
     $error_id = uniqid('UA_SYSTEM_');
-    
+
     error_log("[ERROR] User-Agent検証システムエラー - ErrorID: {$error_id}, " .
-              "エラー: " . $e->getMessage());
-    
+        "エラー: " . $e->getMessage());
+
     http_response_code(500); // Internal Server Error
     die("システムエラーが発生しました。<br>
          エラーID: {$error_id}<br>
@@ -301,17 +300,16 @@ try {
     $_SESSION['ip_prefix'] = get_ip_prefix_for_session($ipv4_blocks, $ipv6_blocks);
 } catch (InvalidArgumentException $e) {
     // 不正なIPアドレス形式
-    error_log("不正なIPアドレス - IP:".($_SERVER['REMOTE_ADDR'] ?? 'unknown').", エラー: " . $e->getMessage() . ", UA: " . ($_SERVER['HTTP_USER_AGENT'] ?? 'unknown'));
-    
+    error_log("不正なIPアドレス - IP:" . ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . ", エラー: " . $e->getMessage() . ", UA: " . ($_SERVER['HTTP_USER_AGENT'] ?? 'unknown'));
+
     session_unset();
     session_destroy();
     session_write_close();
     http_response_code(400);  // Bad Request 不正なリクエスト
     die('不正なアクセスです。サポートされていないネットワーク環境からのアクセスです。');
-         
 } catch (RuntimeException $e) {
     // システムエラー
-    
+
     $session_id = session_id();
     error_log("IPアドレス処理エラー - IP:" . ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . ", エラー: " . $e->getMessage() . ", セッションID: " . $session_id);
 
@@ -322,11 +320,10 @@ try {
     die('システムエラーが発生しました。ネットワーク環境を確認してください。<br>
          エラーID: ' . uniqid() . '<br>
          <a href="index.php">学生一覧に戻る</a>');
-         
 } catch (Exception $e) {
     // その他の予期しないエラー
     error_log("予期しないエラー - IPアドレス処理 - IP:" . ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . ", エラー: " . $e->getMessage());
-    
+
     session_unset();
     session_destroy();
     session_write_close();
@@ -337,13 +334,13 @@ try {
 }
 
 
-    
-    
+
+
 //  HTMLの開始タグ、h1 タグを表示
 show_top();
 
 // すべての学生情報を取得します。
-try{
+try {
     $members = $dbm->get_allstudents();
 } catch (Exception $e) {
     // エラーメッセージを表示します。
@@ -354,13 +351,13 @@ try{
 if ($members === []) {
     // 学生情報が存在しない場合は、メッセージを表示します。
     echo '<p>データベースエラーまたは、学生情報が登録されていません。</p>';
-}else {
-        // 学生情報が存在する場合は、学生情報を表示します。
-//  トークンを生成します。
-$token = generate_csrf_token();
-//  show_student_list() において、
-//  $token はエスケープされた状態で渡されます。
-show_student_list($members);
+} else {
+    // 学生情報が存在する場合は、学生情報を表示します。
+    //  トークンを生成します。
+    $token = generate_csrf_token();
+    //  show_student_list() において、
+    //  $token はエスケープされた状態で渡されます。
+    show_student_list($members);
 }
 
 //  新しい学生情報を登録するためのリンクを表示します。
@@ -369,5 +366,3 @@ echo '<a href="student_input.php">新しい学生情報を登録する</a>';
 echo '<br><br>';
 //  HTML の閉じタグを表示します。
 show_bottom();
-?>
-    

@@ -1,0 +1,13 @@
+{
+  "Function": {
+    "prefix": "func",
+    "body": [
+      "function ${1:functionName}(${2:argument1}, ${3:argument2}): ${4:returnValueType}",
+      " {",
+      "    ${5:// Function body}",
+      "    return ${6:returnValue};",
+      "};"
+    ],
+    "description": "PHP function snippet"
+  }
+}

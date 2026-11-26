@@ -78,7 +78,7 @@ function safe_file_path($file_name, $options = [])
             throw new RuntimeException("ファイルが見つからないか、パスが無効です: {$file_name}");
         }
 
-        // 5. 基本ディレクトリ内チェック（セキュリティ）
+        // 5. 基本ディレクトリ内チェック（securityf
         $base_dir = realpath(__DIR__);
         if (strpos($real_path, $base_dir . DIRECTORY_SEPARATOR) !== 0) {
             throw new RuntimeException("ベースディレクトリ外のファイルです: {$real_path}");
